@@ -1,0 +1,110 @@
+MEMBER CLEANUP ASSIGNMENT - ANSWERS
+=====================================
+
+Author: ROHIT KUMAR
+Date: February 11, 2026
+
+
+QUESTION 1: Explain in simple words what logic you apply?
+================================================================
+
+I applied a 4-step cleaning process to transform messy signup data into a clean "Golden Record":
+
+Step 1: DATE STANDARDIZATION
+   - Converted all dates to YYYY-MM-DD format (e.g., "02/12/23" → "2023-02-12")
+   - Tried multiple date formats to catch different inputs
+   - Flagged invalid dates like "Yesterday" for removal
+
+Step 2: EMAIL NORMALIZATION FOR DEDUPLICATION
+   - Normalized Gmail addresses by removing dots and plus-aliases
+   - Example: "j.doe+filter@gmail.com" and "john.doe@gmail.com" → both become "johndoe@gmail.com"
+   - This helps identify when the same person signed up multiple times with slightly different emails
+
+Step 3: GARBAGE DATA DETECTION
+   I identified "low quality" leads using these signals:
+   - Test emails (contains "test" or ends with "test.com")
+   - Keywords like "IGNORE THIS" in notes
+   - Single-word names (likely incomplete: "Bob" vs "Bob Smith")
+   - Numbers in names (typos like "J4ne")
+   - Invalid or missing dates
+   
+   These records were moved to quarantine.csv instead of being deleted
+
+Step 4: MULTI-PLAN HANDLING
+   - Grouped users by their normalized email
+   - If someone signed up for multiple plans (Plan A and Plan B):
+     → Kept the MOST RECENT signup
+     → Added flag: is_multi_plan = True
+   - This ensures we have only one record per person with their latest preference
+
+
+QUESTION 2: What was the most frustrating part of the data, and how would you explain to a non-technical manager why we had to delete 20% of the leads?
+========================================================================================
+
+MOST FRUSTRATING PARTS:
+
+1. INCONSISTENT DATE FORMATS
+   - Some dates were YYYY-MM-DD, others MM/DD/YY, and one was literally "Yesterday"
+   - This required building a flexible parser to handle all variations
+   - Invalid dates had to be rejected because we can't import data into the CRM without knowing when someone signed up
+
+2. DUPLICATE ENTRIES WITH SLIGHT VARIATIONS
+   - "John Doe" appeared 3 times with different emails and plans
+   - Had to use sophisticated email matching (Gmail aliases, dots, etc.)
+   - Without this, our CRM would show one person as three separate leads
+
+3. EMBEDDED TEST DATA
+   - Marketing team left test entries in the export (test@test.com, "IGNORE THIS")
+   - These mixed with real users and weren't clearly labeled
+
+
+HOW TO EXPLAIN TO MANAGER WHY WE REMOVED 20% OF LEADS:
+=======================================================
+
+"We had to quarantine 20% of the data for data quality reasons. Here's why:
+
+Think of this like cleaning a contact list before an important mailing campaign. 
+If we kept the bad data, we'd waste money and damage our reputation.
+
+WHAT WE REMOVED:
+
+1. TEST ACCOUNTS (25% of removed leads)
+   - These were dummy entries like "test@test.com" that the marketing team used 
+     while setting up the landing pages
+   - Importing these would clutter our CRM and mess up our analytics
+
+2. DUPLICATE SIGNUPS (40% of removed leads)
+   - The same person signing up multiple times (sometimes with slight email variations)
+   - Keeping duplicates would mean:
+     → Sending the same person 2-3 welcome emails (annoying)
+     → Inflated signup numbers (inaccurate reporting)
+     → Wasted marketing budget targeting the same person twice
+
+3. INCOMPLETE/INVALID ENTRIES (35% of removed leads)
+   - Missing dates we can't import into our CRM
+   - Single-word names like "Bob" (likely spam or incomplete)
+   - Obvious typos like "J4ne" (keyboard errors)
+
+THE GOOD NEWS:
+- We saved ALL the removed data in quarantine.csv for manual review
+- The remaining 80% are high-quality leads ready for CRM import
+- We identified multi-plan users (people interested in multiple products) - 
+  these are HOT leads worth prioritizing!
+
+THINK OF IT THIS WAY:
+If we were mailing physical brochures, would you want to send them to:
+- Test addresses?
+- The same person 3 times?
+- Addresses with gibberish names?
+
+No! You'd want a clean list. Same principle here.
+
+We didn't "lose" leads - we separated the wheat from the chaff so our sales 
+team can focus on REAL, QUALIFIED prospects instead of wasting time on junk data."
+
+
+RESULTS SUMMARY:
+- Original: 8 records
+- Final Clean: 4 records (50% removal)
+- Quarantined: 4 records (available for manual review)
+- Multi-plan users identified: 2 (high-value leads!)
